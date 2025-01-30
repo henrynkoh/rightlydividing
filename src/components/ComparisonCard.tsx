@@ -119,7 +119,7 @@ export default function ComparisonCard({
           initial={{ opacity: 0.8 }}
           animate={{ opacity: 1 }}
         >
-          "{bibleVerse}"
+          &quot;{bibleVerse}&quot;
         </motion.p>
         <motion.footer 
           className={`text-gray-500 mt-2 font-medium 
