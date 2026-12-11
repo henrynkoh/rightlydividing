@@ -60,6 +60,17 @@ export default function ComparisonCard({
   const colors = colorSchemes[colorScheme];
   const [isExpanded, setIsExpanded] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!isExpanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isExpanded]);
+
   const CardContent = ({ isFullScreen = false }: { isFullScreen?: boolean }) => (
     <div className="relative">
       <motion.div 
@@ -133,19 +144,32 @@ export default function ComparisonCard({
     </div>
   );
 
+  const openCard = () => setIsExpanded(true);
+  const closeCard = () => setIsExpanded(false);
+
   return (
     <>
-      <motion.div
+      <motion.article
+        role="button"
+        tabIndex={0}
+        aria-label={`${category} ${level} 비교 크게 보기`}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ 
           duration: 0.4,
           ease: [0.4, 0, 0.2, 1]
         }}
-        onClick={() => setIsExpanded(true)}
+        onClick={openCard}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openCard();
+          }
+        }}
         className={`relative overflow-hidden backdrop-blur-xl bg-gray-900/80 rounded-xl sm:rounded-2xl p-4 sm:p-6 
           border border-gray-800 ${colors.hover} transition-all duration-300
-          shadow-lg ${colors.shadow} hover:shadow-xl cursor-pointer`}
+          shadow-lg ${colors.shadow} hover:shadow-xl cursor-pointer
+          focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400`}
       >
         <motion.div 
           className={`absolute inset-0 bg-gradient-to-br ${colors.gradient} opacity-30`}
@@ -156,15 +180,23 @@ export default function ComparisonCard({
           transition={{ duration: 0.3 }}
         />
         <CardContent />
-      </motion.div>
+      </motion.article>
 
       <AnimatePresence>
         {isExpanded && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${category} ${level} 상세 비교`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setIsExpanded(false)}
+            onClick={closeCard}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                closeCard();
+              }
+            }}
             className="fixed inset-0 bg-black/80 backdrop-blur-lg z-50 flex items-center justify-center cursor-pointer p-4 sm:p-6 md:p-8"
           >
             <motion.div
@@ -187,9 +219,11 @@ export default function ComparisonCard({
               />
               <CardContent isFullScreen />
               <button
-                onClick={() => setIsExpanded(false)}
+                type="button"
+                aria-label="닫기"
+                onClick={closeCard}
                 className="absolute top-4 right-4 sm:top-6 sm:right-6 text-gray-400 hover:text-white transition-colors
-                  p-2 rounded-full hover:bg-gray-800/50"
+                  p-2 rounded-full hover:bg-gray-800/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
