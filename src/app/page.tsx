@@ -60,7 +60,7 @@ export default function Home() {
       {/* Header */}
       <motion.header
         style={{ opacity: headerOpacity, scale: headerScale }}
-        className="relative overflow-hidden bg-gradient-to-r from-blue-950 to-indigo-950 text-white py-24 sticky top-0 z-10"
+        className="relative overflow-hidden bg-gradient-to-r from-blue-950 to-indigo-950 text-white py-24 pointer-events-none"
       >
         <motion.div
           className="absolute inset-0 bg-[url('/grid.svg')] opacity-5"
