@@ -30,3 +30,7 @@ npm start
 
 - **Category cards** — click to filter the comparison grid; click again (or “전체 비교 보기”) to clear the filter.
 - **Comparison cards** — click to open a full-screen detail dialog; close with the × button, backdrop click, or Escape.
+
+## Standalone tools
+
+- [Drama Review Studio](drama-studio/README.md) — a separate command-line workflow for scouting, drafting, and rendering drama commentary videos. It does not change or require the Next.js app.
