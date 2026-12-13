@@ -31,6 +31,6 @@ npm start
 - **Category cards** — click to filter the comparison grid; click again (or “전체 비교 보기”) to clear the filter.
 - **Comparison cards** — click to open a full-screen detail dialog; close with the × button, backdrop click, or Escape.
 
-## Standalone tools
+## Bible study video studio
 
-- [Drama Review Studio](drama-studio/README.md) — a separate command-line workflow for scouting, drafting, and rendering drama commentary videos. It does not change or require the Next.js app.
+[Rightly Dividing Bible Study Studio](bible-study-studio/README.md) is a standalone workflow for turning Scripture notes into narrated, captioned studies. Its first study uses 2 Timothy 2:14–18 (KJV) to introduce the app’s four law-and-grace topics. English and Korean scripts are included; the English pilot renders offline.

@@ -136,15 +136,17 @@ def overlays(plan, scene, cues, duration, font, has_image, chapter_number, is_fi
         "Alignment, MarginL, MarginR, MarginV, Encoding",
     ]
     for style, size, color, bold, align, margin, outline in (
-        ("Caption", 42, "00FFFFFF", 0, 2, 45, 4),
-        ("Chapter", 27, "00FFFFFF", -1, 7, 33, 2),
-        ("Character", 29, "00CFFFE0", -1, 9, 33, 2),
+        ("Caption", 42, "00FFFFFF", 0, 2, 66, 4),
+        ("Chapter", 27, "00FFFFFF", -1, 7, 48, 2),
+        ("Reference", 27, "00CFFFE0", -1, 9, 48, 2),
         ("Title", 55, "00FFFFFF", -1, 5, 0, 2),
         ("Channel", 26, "00CFFFE0", 0, 8, 205, 2),
     ):
+        margin_left = 640 if style == "Reference" else 60
+        margin_right = 640 if style == "Chapter" else 60
         lines.append(
             f"Style: {style},{font},{size},&H{color},&H000000FF,&H00111B2D,&H80111B2D,"
-            f"{bold},0,0,0,100,100,0,0,1,{outline},0,{align},60,60,{margin},1"
+            f"{bold},0,0,0,100,100,0,0,1,{outline},0,{align},{margin_left},{margin_right},{margin},1"
         )
     lines.extend(["[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"])
 
@@ -156,9 +158,9 @@ def overlays(plan, scene, cues, duration, font, has_image, chapter_number, is_fi
             )
 
     add("Chapter", 0, duration, f"{chapter_number:02}  /  {scene['chapter']}")
-    add("Character", 0, duration, scene["character"])
+    add("Reference", 0, duration, scene["reference"])
     if not has_image:
-        add("Channel", 0, duration, f"{plan['channel']}  /  {plan['show']}")
+        add("Channel", 0, duration, plan["channel"])
         add("Title", 0, duration, plan["title"] if is_first_scene else scene["chapter"])
     for start, end, line in cues:
         add("Caption", start, end, line)
@@ -181,7 +183,7 @@ def render(plan, manifest, output, font, demo_voice):
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with TemporaryDirectory(prefix=".drama-render-", dir=output.parent) as temp:
+        with TemporaryDirectory(prefix=".study-render-", dir=output.parent) as temp:
             work = Path(temp)
             final = work / "export"
             final.mkdir()
@@ -193,6 +195,7 @@ def render(plan, manifest, output, font, demo_voice):
 
 def build_video(work, final, plan, assets, font, voice):
     all_cues, chapters, clips, credits = [], [], [], {}
+    references = {}
     elapsed = 0
     with wave.open(str(work / "audio.wav"), "wb") as track:
         track.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
@@ -213,6 +216,7 @@ def build_video(work, final, plan, assets, font, voice):
             all_cues.extend((start + offset, end + offset, line) for start, end, line in cues)
             if not chapters or chapters[-1][1] != scene["chapter"]:
                 chapters.append((offset, scene["chapter"]))
+            references.setdefault(" ".join(scene["reference"].split()), offset)
             elapsed += frames
 
             asset = assets.get(scene["visual_tag"])
@@ -248,6 +252,11 @@ def build_video(work, final, plan, assets, font, voice):
     (final / "captions.srt").write_text(subtitle_file + "\n", encoding="utf-8")
     (final / "chapters.txt").write_text(
         "".join(f"{timecode(offset, format='chapter')} {' '.join(label.split())}\n" for offset, label in chapters),
+        encoding="utf-8",
+    )
+    (final / "scripture-references.txt").write_text(
+        f"Primary passage: {' '.join(plan['passage'].split())}\n\n"
+        + "".join(f"{timecode(offset, format='chapter')} {reference}\n" for reference, offset in references.items()),
         encoding="utf-8",
     )
     (final / "visual-credits.txt").write_text(

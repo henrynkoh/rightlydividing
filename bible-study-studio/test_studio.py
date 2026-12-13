@@ -5,11 +5,14 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 from render_video import captions, load_assets, narrate, render, timecode
-from studio import openai_draft, scout, validate_plan, youtube_candidates
+from studio import make_prompt, openai_draft, scout, validate_plan, youtube_candidates
+
+EXAMPLES = Path(__file__).parent / "examples"
 
 
 class StudioTests(unittest.TestCase):
@@ -31,7 +34,7 @@ class StudioTests(unittest.TestCase):
 
     @patch.dict("os.environ", {"YOUTUBE_API_KEY": "test-key"})
     @patch("studio.request_json")
-    def test_youtube_includes_ten_minute_reviews_but_skips_shorts(self, request):
+    def test_youtube_includes_ten_minute_studies_but_skips_shorts(self, request):
         def result(id_, duration):
             return {
                 "id": id_, "contentDetails": {"duration": duration}, "statistics": {"viewCount": "12000"},
@@ -43,7 +46,7 @@ class StudioTests(unittest.TestCase):
             {"items": [result("review", "PT10M4S"), result("short", "PT30S")]},
             {"items": [{"id": "channel", "statistics": {"hiddenSubscriberCount": True}}]},
         ]
-        rows = youtube_candidates("show review", 30)
+        rows = youtube_candidates("2 Timothy 2:15 Bible study", 30)
         self.assertEqual(["review"], [row["title"] for row in rows])
         self.assertEqual("", rows[0]["subscribers"])
         self.assertEqual("review,short", request.call_args_list[1].kwargs["query"]["id"])
@@ -57,14 +60,43 @@ class StudioTests(unittest.TestCase):
         self.assertEqual('{"title":"Test"}', openai_draft("prompt", "script"))
         schema = request.call_args.kwargs["body"]["text"]["format"]["schema"]
         self.assertFalse(schema["additionalProperties"])
+        self.assertIn("passage", schema["required"])
         self.assertIn("narration", schema["properties"]["scenes"]["items"]["required"])
+        self.assertIn("reference", schema["properties"]["scenes"]["items"]["required"])
+
+    def test_study_prompt_asks_for_context_and_referenced_scripture(self):
+        args = SimpleNamespace(
+            notes=EXAMPLES / "notes.txt", language="ko", passage="Romans 3:19-24",
+            kind="script", channel="Bible studies", angle="What does the law do?", minutes=8, tone="calm",
+        )
+        prompt = make_prompt(args)
+        self.assertIn("anchored in 2 Timothy 2:15", prompt)
+        self.assertIn("original audience", prompt)
+        self.assertIn("label paraphrases", prompt)
+        self.assertIn('"passage": "Romans 3:19-24"', prompt)
+        self.assertIn('"reference":', prompt)
+        self.assertIn("by the law is the knowledge of sin", prompt)
 
     def test_plan_rejects_bad_language_and_flags_the_invalid_scene(self):
         with self.assertRaisesRegex(ValueError, "language"):
             validate_plan({"language": []})
-        plan = dict(title="Example", channel="Channel", show="Show", language="ko", scenes=[{"chapter": "First"}])
+        plan = dict(title="Example", channel="Channel", passage="Romans 3:19-24", language="ko",
+                    scenes=[{"chapter": "First"}])
         with self.assertRaisesRegex(ValueError, "Scene 1: narration"):
             validate_plan(plan)
+        plan["scenes"][0]["narration"] = "Example narration"
+        with self.assertRaisesRegex(ValueError, "Scene 1: reference"):
+            validate_plan(plan)
+
+    def test_bilingual_pilot_covers_the_same_scripture(self):
+        en, ko = [validate_plan(json.loads((EXAMPLES / name).read_text(encoding="utf-8")))
+                  for name in ("plan.json", "plan.ko.json")]
+        self.assertEqual(["en", "ko"], [en["language"], ko["language"]])
+        self.assertEqual(en["passage"], ko["passage"])
+        self.assertEqual([scene["reference"] for scene in en["scenes"]],
+                         [scene["reference"] for scene in ko["scenes"]])
+        self.assertEqual(5, len({scene["chapter"] for scene in en["scenes"]}))
+        self.assertIn("rightly dividing the word of truth", en["scenes"][0]["narration"])
 
     def test_caption_timestamps_support_unspaced_text(self):
         text = "これはタイミング付きのキャプションを検証するための一文です。" * 2
@@ -125,10 +157,12 @@ class StudioTests(unittest.TestCase):
                 "clue": {"file": image.name, "credit": "Studio test pattern", "permission": "Original"},
             }))
             plan = validate_plan({
-                "language": "en", "title": "Test", "show": "Fictional show", "channel": "Demo",
+                "language": "en", "title": "Test", "passage": "2 Timothy 2:15 (KJV)", "channel": "Demo",
                 "scenes": [
-                    {"chapter": "Opening", "narration": "This chapter uses an approved image.", "visual_tag": "clue"},
-                    {"chapter": "Theory", "narration": "This one uses an original title card."},
+                    {"chapter": "Opening", "narration": "This chapter uses an approved image.",
+                     "reference": "2 Timothy 2:15 (KJV)", "visual_tag": "clue"},
+                    {"chapter": "Read in context", "narration": "This one uses an original title card.",
+                     "reference": "2 Timothy 2:15 (KJV)"},
                 ],
             })
             out = path / "output with spaces"
@@ -142,7 +176,9 @@ class StudioTests(unittest.TestCase):
             self.assertEqual("aac", audio["codec_name"])
             self.assertAlmostEqual(float(video["duration"]), float(audio["duration"]), places=2)
             self.assertIn("approved image", (out / "captions.srt").read_text())
-            self.assertIn("Theory", (out / "chapters.txt").read_text())
+            self.assertIn("Read in context", (out / "chapters.txt").read_text())
+            self.assertEqual("Primary passage: 2 Timothy 2:15 (KJV)\n\n00:00 2 Timothy 2:15 (KJV)\n",
+                             (out / "scripture-references.txt").read_text())
             self.assertIn("Studio test pattern", (out / "visual-credits.txt").read_text())
             with self.assertRaisesRegex(ValueError, "already exists"):
                 render(plan, manifest, out, None, True)
