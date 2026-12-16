@@ -1,0 +1,17 @@
+{
+  "display_information": {
+    "name": "SoundCare Updates",
+    "description": "Outbound approval and run status updates from SoundCare Hub."
+  },
+  "features": {
+    "bot_user": {
+      "display_name": "SoundCare Updates",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["incoming-webhook"]
+    }
+  }
+}

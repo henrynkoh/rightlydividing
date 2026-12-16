@@ -19,7 +19,7 @@ Open [http://127.0.0.1:3000/soundcare](http://127.0.0.1:3000/soundcare). For a p
 
 ### Slack updates to `#ai_agent_updates` (optional)
 
-1. In a workspace-approved [Slack app with Incoming Webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), choose **Add New Webhook to Workspace**, select **`#ai_agent_updates`**, and authorize it. If an approved webhook for that channel already exists, use it. Slack sets the destination when the webhook is authorized; SoundCare does not accept a channel override.
+1. Reuse an approved webhook for **`#ai_agent_updates`** if one exists. Otherwise, in [Slack app management](https://api.slack.com/apps), create an app from [`slack-manifest.json`](slack-manifest.json), which requests only `incoming-webhook`. In the app’s [Incoming Webhooks settings](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/), activate webhooks, choose **Add New Webhook to Workspace**, select **`#ai_agent_updates`**, and authorize it. The manifest prefills the app but does not install it or authorize a channel. Slack sets the destination; SoundCare does not accept a channel override.
 2. On the machine running SoundCare, put the URL in the server-only `SOUNDCARE_SLACK_WEBHOOK_URL` environment variable or in the repo’s ignored `.env.local`. Do not use a `NEXT_PUBLIC_` prefix, put the real URL in version control, or share it in chat. Restart SoundCare.
 3. Run **Community brief** from Hub. Check the channel for **Approval needed**, then approve or reject in Hub and check the matching outcome. The business’s audit trail records Slack’s acceptance or a delivery failure. This does not open Hub to Slack or let users approve from Slack.
 
