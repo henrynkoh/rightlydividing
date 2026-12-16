@@ -2,9 +2,9 @@
 
 ## SoundCare on the web
 
-Try Hub runs and approvals, give a business its own SCdb context, prepare a Browser handoff, or publish and exchange an SCdesk entry. The [public web project](web/) is a working, disposable demo: data and decisions stay in the current browser tab. It has no shared database, credentials, Slack delivery, or remote access to your desktop. Schedules advance while the page is running. Use fictional information only.
+[Open the SoundCare web workspace](https://soundcare-workspace.apps.grok.bot). Grok Build handles access to the hosted site.
 
-The public hosting URL is not available until the first release is confirmed. This README is on the SoundCare branch; the repository’s default branch and the existing Rightly Dividing homepage are unchanged.
+Try Hub runs and approvals, give a business its own SCdb context, prepare a Browser handoff, or publish and exchange an SCdesk entry. This [standalone web project](web/) is a disposable demo: data and decisions stay in the current browser tab. It has no shared database, credentials, Slack delivery, or remote access to your desktop. Schedules advance while the page is running. Use fictional information only.
 
 **Isolated Chromium is desktop-only.** On the web, approve a public source review to download a desktop checklist and record a manual outcome. To open a separate Chromium profile, follow [the desktop setup](#chromium-and-local-state). The web workspace does not transmit profiles, credentials, or task data to the desktop.
 
