@@ -1,6 +1,14 @@
-# SoundCare MVP and Rightly Dividing
+# SoundCare
 
-## SoundCare workspace
+## SoundCare on the web
+
+Try Hub runs and approvals, give a business its own SCdb context, prepare a Browser handoff, or publish and exchange an SCdesk entry. The [public web project](web/) is a working, disposable demo: data and decisions stay in the current browser tab. It has no shared database, credentials, Slack delivery, or remote access to your desktop. Schedules advance while the page is running. Use fictional information only.
+
+The public hosting URL is not available until the first release is confirmed. This README is on the SoundCare branch; the repository’s default branch and the existing Rightly Dividing homepage are unchanged.
+
+**Isolated Chromium is desktop-only.** On the web, approve a public source review to download a desktop checklist and record a manual outcome. To open a separate Chromium profile, follow [the desktop setup](#chromium-and-local-state). The web workspace does not transmit profiles, credentials, or task data to the desktop.
+
+## SoundCare desktop workspace
 
 Requires Node.js 22.18+ and npm. The existing Rightly Dividing app is still available at `/`.
 
@@ -48,6 +56,8 @@ npm run test:e2e
 ```
 
 Set `SOUNDCARE_TEST_CHROME` to an installed Chromium executable to use it instead of Playwright’s download. The checks cover concurrent dispatch, policy, approvals, memory isolation, Desk export/import, the unconfigured Browser path, and a production-server run of the recurring scheduler. Slack tests simulate delivery and outages without contacting the real channel. Native profile launch requires the optional local desktop setup.
+
+For the standalone public project, use `npm ci --prefix web`, `npm run build --prefix web`, and `npm run test:web`. The web deployment builds only `web/`; the Next.js server, local workspace data and Chromium launcher are not deployed.
 
 Public references inspected: [SoundCare](https://soundcarewa.com/) describes South Sound placement and community information, but its operational and compliance claims are not verified or implemented here. The `www` hostname did not resolve from this environment; the [SCBrowser Pages site](https://henrynkoh.github.io/SCBrowser/) returned 404 and the public [SCBrowser repository](https://github.com/henrynkoh/SCBrowser) was empty when inspected.
 

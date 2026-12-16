@@ -5,7 +5,7 @@
   color: #141d36;
   background: #f3f5fa;
   color-scheme: light;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-geist-sans, system-ui), sans-serif;
 }
 
 .workspace svg { width: 20px; height: 20px; flex: none; }
@@ -105,7 +105,7 @@
 }
 .eyebrow { display: flex; align-items: center; gap: 8px; color: #d3d8ff; font-size: 11px; font-weight: 660; letter-spacing: .14em; }
 .eyebrow svg { width: 16px; height: 16px; }
-.hero h1 { font-size: clamp(30px, 5vw, 50px); font-weight: 695; line-height: 1.08; letter-spacing: -.055em; margin: 10px 0; }
+.heroTitle { font-size: clamp(30px, 5vw, 50px); font-weight: 695; line-height: 1.08; letter-spacing: -.055em; margin: 10px 0; }
 .hero p { color: #dfe4ff; max-width: 54ch; font-size: clamp(14px, 2vw, 16px); }
 .metrics, .columns { display: grid; gap: 13px; }
 .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 17px; }
