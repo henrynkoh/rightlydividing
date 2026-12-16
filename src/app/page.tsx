@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
+import Link from 'next/link';
 import ComparisonCard from '@/components/ComparisonCard';
 import {
   CATEGORIES,
@@ -255,6 +256,9 @@ export default function Home() {
               제작되었습니다. 각 비교는 KJV 성경 구절을 기반으로 하며, 현대
               크리스천의 삶에 실제적인 통찰을 제공합니다.
             </motion.p>
+            <Link href="/soundcare" className="text-sm text-blue-300 underline underline-offset-4">
+              SoundCare workspace
+            </Link>
             <motion.div
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
