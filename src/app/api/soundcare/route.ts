@@ -52,7 +52,9 @@ async function boundedJson(request: Request) {
 }
 
 async function snapshot() {
-  return { state: await getRuntime().store.read(), browserConfigured: browserConfigured() };
+  const state = await getRuntime().store.read();
+  delete state.slackOutbox;
+  return { state, browserConfigured: browserConfigured() };
 }
 
 export async function GET(request: Request) {

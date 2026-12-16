@@ -4,9 +4,10 @@ import { access, mkdir, open, readFile, rename, rm, writeFile } from "node:fs/pr
 import { constants } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import {
-  applyCommand, claimScheduled, finishRun, initialState, InputError, localDraft, recordLaunch,
+  applyCommand, claimScheduled, finishRun, initialState, InputError, localDraft, recordLaunch, recordSlackDelivery,
   type Business, type Run, type State,
 } from "./engine.ts";
+import { createSlackSender, type SlackSender } from "./slack.ts";
 
 type DraftWorker = (run: Run, business: Business) => string | Promise<string>;
 
@@ -50,8 +51,46 @@ export function createStore(directory: string) {
   return { read: load, write };
 }
 
-export function createRuntime(directory: string, worker: DraftWorker = localDraft, now = Date.now) {
+export function createRuntime(directory: string, worker: DraftWorker = localDraft, now = Date.now, slack?: SlackSender) {
   const store = createStore(directory);
+  let sendingSlack = false;
+
+  function writeHub<T>(mutate: (state: State, at: number) => T) {
+    return store.write((state) => {
+      const previous = slack && new Map(state.runs.map(({ id, status }) => [id, status]));
+      const at = now();
+      const result = mutate(state, at);
+      if (previous) {
+        for (const { id, workflow, status } of state.runs) {
+          if (status !== "running" && status !== previous.get(id)) {
+            (state.slackOutbox ??= []).push({ runId: id, workflow, status, attempts: 0, nextAt: at });
+          }
+        }
+      }
+      return result;
+    });
+  }
+
+  async function flushSlack() {
+    if (!slack || sendingSlack) return;
+    sendingSlack = true;
+    try {
+      const [next] = (await store.read()).slackOutbox ?? [];
+      if (!next || next.nextAt > now()) return;
+      const result = await slack({ runId: next.runId, workflow: next.workflow, status: next.status });
+      await store.write((state) => {
+        const head = state.slackOutbox?.[0];
+        if (!head || head.runId !== next.runId || head.status !== next.status) return;
+        const at = now();
+        if (typeof result === "string" || ++head.attempts >= 5) {
+          state.slackOutbox?.shift();
+          recordSlackDelivery(state, head.runId, typeof result === "string" ? result : "retry-limit", at);
+        } else {
+          head.nextAt = at + Math.max(5_000 * 2 ** (head.attempts - 1), result.retryAfterMs ?? 0);
+        }
+      });
+    } finally { sendingSlack = false; }
+  }
 
   async function execute(runs: Run[]) {
     if (!runs.some((run) => run.status === "running")) return;
@@ -61,7 +100,7 @@ export function createRuntime(directory: string, worker: DraftWorker = localDraf
       let draft = null;
       try { if (business) draft = await worker(run, business); }
       catch { /* only the run status is persisted; worker errors are not public drafts */ }
-      await store.write((state) => finishRun(state, run.id, draft, now()));
+      await writeHub((state, at) => finishRun(state, run.id, draft, at));
     }));
   }
 
@@ -69,10 +108,11 @@ export function createRuntime(directory: string, worker: DraftWorker = localDraf
     directory,
     store,
     async command(command: unknown) {
-      await execute(await store.write((state) => applyCommand(state, command, now())));
+      await execute(await writeHub((state, at) => applyCommand(state, command, at)));
     },
     async tick() {
-      await execute(await store.write((state) => claimScheduled(state, now())));
+      const runs = await writeHub(claimScheduled);
+      await Promise.all([execute(runs), flushSlack()]);
     },
   };
 }
@@ -84,7 +124,14 @@ type AppGlobal = typeof globalThis & {
 const app = globalThis as AppGlobal;
 
 export function getRuntime() {
-  return app.soundcareLocal ??= createRuntime(resolve(process.env.SOUNDCARE_DATA_DIR || ".soundcare"));
+  if (app.soundcareLocal) return app.soundcareLocal;
+  const secret = process.env.SOUNDCARE_SLACK_WEBHOOK_URL;
+  let sender;
+  if (secret?.trim()) {
+    try { sender = createSlackSender(secret); }
+    catch { console.warn("SoundCare Slack updates disabled: invalid incoming webhook configuration."); }
+  }
+  return app.soundcareLocal = createRuntime(resolve(process.env.SOUNDCARE_DATA_DIR || ".soundcare"), localDraft, Date.now, sender);
 }
 
 export function startScheduler() {
@@ -145,7 +192,9 @@ export async function launchHandoff(businessId: unknown, handoffId: unknown, ori
     const target = new URL("/soundcare", origin);
     target.search = new URLSearchParams({ business: business.id, handoff: handoff.id }).toString();
     await new Promise<void>((complete, fail) => {
-      const child = spawn(executable, browserArguments(profile, target.href), { detached: true, stdio: "ignore" });
+      const env = { ...process.env };
+      delete env.SOUNDCARE_SLACK_WEBHOOK_URL;
+      const child = spawn(executable, browserArguments(profile, target.href), { detached: true, stdio: "ignore", env });
       child.once("error", () => fail(new InputError("The local browser process could not be started.", 503)));
       child.once("spawn", () => { child.unref(); complete(); });
     });

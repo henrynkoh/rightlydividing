@@ -23,9 +23,12 @@ export type Event = {
   id: string; businessId: string; at: number; action: string; target: string;
   actor: "system" | "operator";
 };
+export type SlackUpdate = { runId: string; workflow: Workflow; status: Exclude<Run["status"], "running"> };
+export type SlackPending = SlackUpdate & { attempts: number; nextAt: number };
 export type State = {
   version: 1; businesses: Business[]; schedules: Schedule[]; memories: Memory[];
   runs: Run[]; handoffs: Handoff[]; entries: Entry[]; audit: Event[];
+  slackOutbox?: SlackPending[];
 };
 
 export class InputError extends Error {
@@ -304,4 +307,14 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
 
 export function recordLaunch(state: State, businessId: string, handoffId: string, at: number) {
   log(state, businessId, "Local browser launch requested", handoffId, at);
+}
+
+export function recordSlackDelivery(state: State, runId: string, outcome: "delivered" | "rejected" | "retry-limit", at: number) {
+  const run = item(state.runs, runId, "Run");
+  const action = {
+    delivered: "Slack update delivered",
+    rejected: "Slack rejected update; check webhook",
+    "retry-limit": "Slack update not delivered after retries",
+  }[outcome];
+  log(state, run.businessId, action, runId, at, "system");
 }

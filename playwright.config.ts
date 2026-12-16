@@ -20,7 +20,11 @@ export default defineConfig({
   webServer: {
     command: `npm start -- --port ${port}`,
     url: `${baseURL}/soundcare`,
-    env: { SOUNDCARE_DATA_DIR: mkdtempSync(join(tmpdir(), "soundcare-e2e-")), SOUNDCARE_CHROME: "" },
+    env: {
+      SOUNDCARE_DATA_DIR: mkdtempSync(join(tmpdir(), "soundcare-e2e-")),
+      SOUNDCARE_CHROME: "",
+      SOUNDCARE_SLACK_WEBHOOK_URL: "",
+    },
     timeout: 60_000,
   },
 });
