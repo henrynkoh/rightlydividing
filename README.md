@@ -8,6 +8,13 @@ Try Hub runs and approvals, give a business its own SCdb context, prepare a Brow
 
 **Isolated Chromium is desktop-only.** On the web, approve a public source review to download a desktop checklist and record a manual outcome. To open a separate Chromium profile, follow [the desktop setup](#chromium-and-local-state). The web workspace does not transmit profiles, credentials, or task data to the desktop.
 
+### SoundCare resources
+
+- [SoundCare website](https://soundcarewa.com/) — read about SoundCare’s South Sound placement work.
+- [AFH Desk](https://henrynkoh.github.io/AFH-Desk/index.html) — browse the adult family home directory and its desk tools.
+- [AI Senior Placement Tracker](https://github.com/henrynkoh/AI_Senior_Placement_Tracker) — open the placement tracker project on GitHub.
+- [SoundCareMatch](https://soundcarewa.com/soundcarematch/) — explore adult family home care options by county.
+
 ## SoundCare desktop workspace
 
 Requires Node.js 22.18+ and npm. The existing Rightly Dividing app is still available at `/`.
@@ -59,7 +66,7 @@ Set `SOUNDCARE_TEST_CHROME` to an installed Chromium executable to use it instea
 
 For the standalone public project, use `npm ci --prefix web`, `npm run build --prefix web`, and `npm run test:web`. The web deployment builds only `web/`; the Next.js server, local workspace data and Chromium launcher are not deployed.
 
-Public references inspected: [SoundCare](https://soundcarewa.com/) describes South Sound placement and community information, but its operational and compliance claims are not verified or implemented here. The `www` hostname did not resolve from this environment; the [SCBrowser Pages site](https://henrynkoh.github.io/SCBrowser/) returned 404 and the public [SCBrowser repository](https://github.com/henrynkoh/SCBrowser) was empty when inspected.
+The SoundCare website’s operational and compliance claims are not verified or implemented in this workspace. The [SCBrowser Pages site](https://henrynkoh.github.io/SCBrowser/) returned 404 and the public [SCBrowser repository](https://github.com/henrynkoh/SCBrowser) was empty when inspected.
 
 ## Rightly Dividing — 율법과 은혜의 비교
 

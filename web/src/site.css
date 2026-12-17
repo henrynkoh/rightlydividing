@@ -80,6 +80,22 @@ button { background: transparent; border: 0; cursor: pointer; }
 .product-card-label span { color: #5b6681; font: 11px ui-monospace, monospace; }
 .product-card h3 { margin: 10px 0 4px; font-size: 16px; }
 .product-card p { color: #515c78; font-size: 13px; }
+.site-resources { border-top: 1px solid #dfe4f1; background: #edf0fb; }
+.site-resources h2 { margin-bottom: 4px; }
+.resources-intro { margin-bottom: 14px; color: #515c78; font-size: 14px; }
+.resource-link {
+  display: block;
+  min-height: 100%;
+  padding: 14px;
+  border: 1px solid #dfe4f1;
+  border-radius: 13px;
+  background: white;
+  color: #36408b;
+}
+.resource-link:hover { border-color: #9da7d2; background: #fafaff; }
+.resource-link:hover strong { text-decoration: underline; }
+.resource-label { display: flex; justify-content: space-between; gap: 8px; }
+.resource-link p { margin-top: 5px; color: #515c78; font-size: 13px; }
 .sandbox-banner {
   display: flex;
   align-items: center;
@@ -101,6 +117,9 @@ button { background: transparent; border: 0; cursor: pointer; }
 @media (max-width: 660px) {
   .site-hero { grid-template-columns: 1fr; }
   .sandbox-banner { align-items: start; flex-direction: column; }
+}
+@media (max-width: 390px) {
+  .site-bar { flex-wrap: wrap; }
 }
 @media (max-width: 365px) {
   .product-grid { grid-template-columns: 1fr; }

@@ -1,6 +1,33 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
+test("resource links open the four exact destinations without leaving the workspace tab", async ({ page, context }) => {
+  const destinations = [
+    { name: /^SoundCare website/, url: "https://soundcarewa.com/" },
+    { name: /^AFH Desk/, url: "https://henrynkoh.github.io/AFH-Desk/index.html" },
+    { name: /^AI Senior Placement Tracker/, url: "https://github.com/henrynkoh/AI_Senior_Placement_Tracker" },
+    { name: /^SoundCareMatch/, url: "https://soundcarewa.com/soundcarematch/" },
+  ];
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Resources" }).click();
+  await expect(page).toHaveURL(/#resources$/);
+  const resources = page.getByRole("region", { name: "SoundCare resources" });
+  await expect(resources.getByRole("link")).toHaveCount(destinations.length);
+  await expect(page.locator('a[href="https://soundcarewa.com/"]')).toHaveCount(1);
+
+  for (const { name, url } of destinations) {
+    await context.route(url, (route) => route.fulfill({ contentType: "text/html", body: "<title>Resource navigation fixture</title>" }));
+    const link = resources.getByRole("link", { name });
+    await expect(link).toHaveAttribute("href", url);
+    await expect(link).toHaveAttribute("rel", "noreferrer");
+    const [opened] = await Promise.all([context.waitForEvent("page"), link.click()]);
+    await expect(opened).toHaveURL(url);
+    await expect(opened).toHaveTitle("Resource navigation fixture");
+    await opened.close();
+  }
+  await expect(page).toHaveURL(/#resources$/);
+});
+
 test("public landing opens actionable workflows without sending workspace data to a server", async ({ page, request }) => {
   const writes: string[] = [];
   page.on("request", (event) => {

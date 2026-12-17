@@ -12,6 +12,12 @@ const productList = [
   { index: "03", name: "SCdb", title: "Keep context in scope", detail: "Add business-specific rules, style and decisions. See which notes are included when the next run is drafted." },
   { index: "04", name: "SCdesk", title: "Review before sharing", detail: "Turn a Hub approval into a Desk draft. Review it and exchange a published entry as a JSON file." },
 ] as const;
+const resources = [
+  { name: "SoundCare website", href: "https://soundcarewa.com/", detail: "Read about SoundCare’s South Sound placement work." },
+  { name: "AFH Desk", href: "https://henrynkoh.github.io/AFH-Desk/index.html", detail: "Browse the adult family home directory and its desk tools." },
+  { name: "AI Senior Placement Tracker", href: "https://github.com/henrynkoh/AI_Senior_Placement_Tracker", detail: "Open the placement tracker project on GitHub." },
+  { name: "SoundCareMatch", href: "https://soundcarewa.com/soundcarematch/", detail: "Explore adult family home care options by county." },
+] as const;
 
 function getTabStorage() {
   try { return window.sessionStorage; }
@@ -32,6 +38,7 @@ function SoundCare() {
       </a>
       <nav aria-label="Site">
         <a href="#products">Products</a>
+        <a href="#resources">Resources</a>
         <a href={github}>GitHub ↗</a>
       </nav>
     </header>
@@ -63,6 +70,18 @@ function SoundCare() {
           <p>{item.detail}</p>
         </article>)}
       </div>
+    </section>
+    <section id="resources" className="site-products site-resources" aria-labelledby="resources-heading">
+      <h2 id="resources-heading">SoundCare resources</h2>
+      <p className="resources-intro">External links open in a new tab so you can keep your workspace open.</p>
+      <ul className="product-grid">
+        {resources.map(({ name, href, detail }) => <li key={href}>
+          <a className="resource-link" href={href} target="_blank" rel="noreferrer">
+            <div className="resource-label"><strong>{name}</strong><span aria-hidden="true">↗</span></div>
+            <p>{detail}</p>
+          </a>
+        </li>)}
+      </ul>
     </section>
     <section id="workspace" aria-label="Interactive web workspace">
       <div className="sandbox-banner">
