@@ -124,8 +124,7 @@ export function claimScheduled(state: State, at: number): Run[] {
   });
 }
 
-function deskTemplate(business: Business, template?: BriefTemplate) {
-  if (template === publicResourceBrief.id) return publicResourceBrief.placeholder;
+function deskTemplate(business: Business) {
   return `Prepare a public information brief about ${business.focus}. Verify sources and replace this template with confirmed information before publication.`;
 }
 
@@ -257,7 +256,7 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
           id: randomUUID(), businessId: id, at,
           title: run.template === publicResourceBrief.id ? publicResourceBrief.title : "Community information brief",
           ...(run.template ? { template: run.template } : {}),
-          body: deskTemplate(business, run.template), status: "draft", origin: "hub",
+          body: deskTemplate(business), status: "draft", origin: "hub",
         };
         state.entries.push(entry);
         log(state, id, "Desk draft created", entry.id, at, "system");
@@ -297,7 +296,7 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
       const entry = own(state.entries, "Desk entry");
       if (entry.status !== "draft") conflict("This entry is already published.");
       if (business.policy === "paused") conflict("Resume the business policy before publishing.");
-      if (entry.origin === "hub" && (!entry.source || entry.body === deskTemplate(business, entry.template))) {
+      if (entry.origin === "hub" && (!entry.source || entry.body === deskTemplate(business))) {
         throw new InputError("Replace the template and add a public source before publishing a Hub-generated draft.");
       }
       entry.status = "published";

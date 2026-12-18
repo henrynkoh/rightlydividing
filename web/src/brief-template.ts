@@ -12,7 +12,6 @@ const publish = [
 export const publicResourceBrief = {
   id: "public-resource-brief",
   title: "Public resource brief",
-  placeholder: "Replace this placeholder with a verified public resource update. Include the date you checked the source.",
   checklist: [...prepare, approve, ...publish],
   deskChecklist: [...prepare, ...publish],
 } as const;

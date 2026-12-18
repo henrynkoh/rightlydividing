@@ -113,7 +113,8 @@ test("the public resource brief is opt-in, business-scoped, and uses the existin
   const hubApproved = await runtime.store.read();
   const [entry] = hubApproved.entries;
   assert.equal(entry.template, publicResourceBrief.id);
-  assert.equal(entry.body, publicResourceBrief.placeholder);
+  assert.equal(entry.body,
+    "Prepare a public information brief about Public community resources and event summaries. Verify sources and replace this template with confirmed information before publication.");
   assert.equal(entry.status, "draft");
   assert.throws(() => workspaceExport(hubApproved, first, entry.id), { status: 404 });
   await assert.rejects(cmd("publish-entry", { id: entry.id }), InputError);
