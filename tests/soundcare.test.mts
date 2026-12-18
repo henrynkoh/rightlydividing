@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { InputError, localDraft, workspaceExport } from "../src/soundcare/engine.ts";
 import { browserArguments, createRuntime } from "../src/soundcare/server.ts";
+import { publicResourceBrief } from "../web/src/brief-template.ts";
 
 async function setup(t: { after: (callback: () => Promise<void>) => void }) {
   const dir = await mkdtemp(join(tmpdir(), "soundcare-test-"));
@@ -75,6 +76,56 @@ test("Hub approval creates an unpublished, sanitized desk template; exports impo
   const entries = (await runtime.store.read()).entries.filter((record) => record.businessId === second);
   assert.equal(entries.length, 1);
   assert.equal(entries[0].status, "draft");
+});
+
+test("the public resource brief is opt-in, business-scoped, and uses the existing review and publish gates", async (t) => {
+  const dir = await setup(t);
+  const runtime = createRuntime(dir);
+  const cmd = (action: string, fields: object = {}, businessId = first) => runtime.command({ action, businessId, ...fields });
+  await cmd("save-memory", { kind: "rule", text: "FIRST-ONLY-SENTINEL" });
+  await cmd("save-memory", { kind: "rule", text: "SECOND-ONLY-SENTINEL" }, second);
+  await cmd("run", { workflow: "desk-brief" });
+  const baseline = await runtime.store.read();
+  assert.equal(baseline.runs[0].template, undefined);
+  assert.doesNotMatch(baseline.runs[0].draft!, /official public HTTPS source/);
+
+  await cmd("policy", { policy: "paused" });
+  await assert.rejects(cmd("run-public-resource-brief"), { status: 409 });
+  await cmd("policy", { policy: "review" });
+  const results = await Promise.allSettled([cmd("run-public-resource-brief"), cmd("run-public-resource-brief")]);
+  assert.deepEqual(results.map(({ status }) => status), ["fulfilled", "rejected"]);
+  const reopened = await createRuntime(dir).store.read();
+  assert.equal(reopened.runs.length, 2);
+  assert.deepEqual(reopened.memories, baseline.memories);
+  assert.deepEqual(reopened.schedules, []);
+  assert.deepEqual(reopened.entries, []);
+  assert.deepEqual(reopened.handoffs, []);
+  const run = reopened.runs[1];
+  assert.equal(run.status, "awaiting-review");
+  assert.equal(run.template, publicResourceBrief.id);
+  assert.equal(run.workflow, "desk-brief");
+  for (const step of publicResourceBrief.checklist) assert.ok(run.draft!.includes(step));
+  assert.match(run.draft!, /FIRST-ONLY-SENTINEL/);
+  assert.doesNotMatch(run.draft!, /SECOND-ONLY-SENTINEL/);
+  await cmd("run-public-resource-brief", {}, second);
+  await cmd("review", { id: run.id, verdict: "approved" });
+
+  const hubApproved = await runtime.store.read();
+  const [entry] = hubApproved.entries;
+  assert.equal(entry.template, publicResourceBrief.id);
+  assert.equal(entry.body, publicResourceBrief.placeholder);
+  assert.equal(entry.status, "draft");
+  assert.throws(() => workspaceExport(hubApproved, first, entry.id), { status: 404 });
+  await assert.rejects(cmd("publish-entry", { id: entry.id }), InputError);
+  const fields = { title: "Test update", source: "https://example.org/", body: "A verified fictional update." };
+  await cmd("save-entry", { ...fields, id: entry.id, body: entry.body });
+  await assert.rejects(cmd("publish-entry", { id: entry.id }), InputError);
+  await cmd("save-entry", { ...fields, id: entry.id });
+  await cmd("publish-entry", { id: entry.id });
+  await cmd("run-public-resource-brief");
+  const state = await runtime.store.read();
+  assert.equal(state.runs.at(-1)?.status, "awaiting-review");
+  assert.deepEqual(workspaceExport(state, first, entry.id).entries, [fields]);
 });
 
 test("paused policy and duplicate operator actions cannot bypass a browser handoff", async (t) => {

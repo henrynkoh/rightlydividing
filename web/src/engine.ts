@@ -1,3 +1,5 @@
+import { publicResourceBrief } from "./brief-template.ts";
+
 const randomUUID = () => globalThis.crypto.randomUUID();
 
 export const workflows = ["desk-brief", "browser-review"] as const;
@@ -9,15 +11,16 @@ export type Outcome = (typeof outcomes)[number];
 export type Business = { id: string; name: string; focus: string; policy: "review" | "paused" };
 export type Schedule = { id: string; businessId: string; workflow: Workflow; interval: number; nextAt: number; active: boolean };
 export type Memory = { id: string; businessId: string; kind: Kind; text: string; at: number };
+type BriefTemplate = typeof publicResourceBrief.id;
 export type Run = {
   id: string; businessId: string; workflow: Workflow; at: number;
   status: "running" | "awaiting-review" | "approved" | "rejected" | "blocked" | "failed";
-  context: Memory[]; draft?: string;
+  context: Memory[]; draft?: string; template?: BriefTemplate;
 };
 export type Handoff = { id: string; businessId: string; runId: string; at: number; outcome?: Outcome };
 export type Entry = {
   id: string; businessId: string; at: number; title: string; body: string;
-  source?: string; status: "draft" | "published"; origin: "hub" | "operator" | "import";
+  source?: string; status: "draft" | "published"; origin: "hub" | "operator" | "import"; template?: BriefTemplate;
 };
 export type Event = {
   id: string; businessId: string; at: number; action: string; target: string;
@@ -87,9 +90,15 @@ function sourceUrl(value: unknown) {
   return url.href;
 }
 
-function createRun(state: State, business: Business, workflow: Workflow, at: number, actor: Event["actor"]): Run {
+export function hasOpenPublicResourceBrief(state: State, businessId: string) {
+  return state.runs.some((run) => run.businessId === businessId && run.template === publicResourceBrief.id
+    && (run.status === "running" || run.status === "awaiting-review"));
+}
+
+function createRun(state: State, business: Business, workflow: Workflow, at: number, actor: Event["actor"], template?: BriefTemplate): Run {
   const run: Run = {
     id: randomUUID(), businessId: business.id, workflow, at,
+    ...(template ? { template } : {}),
     status: business.policy === "paused" ? "blocked" : "running",
     context: state.memories.filter((entry) => entry.businessId === business.id)
       .sort((a, b) => a.at - b.at).slice(-8).map((entry) => ({ ...entry })),
@@ -115,14 +124,18 @@ export function claimScheduled(state: State, at: number): Run[] {
   });
 }
 
-function deskTemplate(business: Business) {
+function deskTemplate(business: Business, template?: BriefTemplate) {
+  if (template === publicResourceBrief.id) return publicResourceBrief.placeholder;
   return `Prepare a public information brief about ${business.focus}. Verify sources and replace this template with confirmed information before publication.`;
 }
 
 export function localDraft(run: Run, business: Business) {
-  const prompt = run.workflow === "desk-brief"
-    ? deskTemplate(business)
-    : `Review public sources about ${business.focus} in an isolated browser. Report only the review outcome to SoundCare.`;
+  const prompt = run.template === publicResourceBrief.id
+    ? [`Prepare an update about ${business.focus}.`, "", ...publicResourceBrief.checklist
+      .map((step, index) => `${index + 1}. ${step}`)].join("\n")
+    : run.workflow === "desk-brief"
+      ? deskTemplate(business)
+      : `Review public sources about ${business.focus} in an isolated browser. Report only the review outcome to SoundCare.`;
   const context = run.context.map(({ kind, text }) => `• ${kind}: ${text}`).join("\n");
   return context ? `${prompt}\n\nWorkspace memory at run start:\n${context}` : prompt;
 }
@@ -181,6 +194,11 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
       break;
     }
     case "run": return [createRun(state, business, option(data.workflow, workflows, "workflow"), at, "operator")];
+    case "run-public-resource-brief": {
+      if (business.policy === "paused") conflict("Resume the business policy before starting a template run.");
+      if (hasOpenPublicResourceBrief(state, id)) conflict("Finish the open public resource brief before starting another.");
+      return [createRun(state, business, "desk-brief", at, "operator", publicResourceBrief.id)];
+    }
     case "schedule": {
       const interval = data.interval;
       if (typeof interval !== "number" || !Number.isInteger(interval) || interval < 1 || interval > 10_080) {
@@ -236,8 +254,10 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
         log(state, id, "Browser handoff prepared", handoff.id, at, "system");
       } else {
         const entry: Entry = {
-          id: randomUUID(), businessId: id, at, title: "Community information brief",
-          body: deskTemplate(business), status: "draft", origin: "hub",
+          id: randomUUID(), businessId: id, at,
+          title: run.template === publicResourceBrief.id ? publicResourceBrief.title : "Community information brief",
+          ...(run.template ? { template: run.template } : {}),
+          body: deskTemplate(business, run.template), status: "draft", origin: "hub",
         };
         state.entries.push(entry);
         log(state, id, "Desk draft created", entry.id, at, "system");
@@ -277,7 +297,7 @@ export function applyCommand(state: State, value: unknown, at: number): Run[] {
       const entry = own(state.entries, "Desk entry");
       if (entry.status !== "draft") conflict("This entry is already published.");
       if (business.policy === "paused") conflict("Resume the business policy before publishing.");
-      if (entry.origin === "hub" && (!entry.source || entry.body === deskTemplate(business))) {
+      if (entry.origin === "hub" && (!entry.source || entry.body === deskTemplate(business, entry.template))) {
         throw new InputError("Replace the template and add a public source before publishing a Hub-generated draft.");
       }
       entry.status = "published";

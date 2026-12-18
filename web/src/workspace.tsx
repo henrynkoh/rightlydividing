@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import type { Business, Entry, Memory, State, Workflow } from "./engine";
+import { publicResourceBrief } from "./brief-template";
+import { hasOpenPublicResourceBrief, type Business, type Entry, type Memory, type Run, type State, type Workflow } from "./engine";
 import styles from "./workspace.module.css";
 
 const products = [
@@ -10,6 +11,7 @@ const products = [
 ] as const;
 type Product = (typeof products)[number]["id"];
 const workflowNames: Record<Workflow, string> = { "desk-brief": "Community brief", "browser-review": "Public source review" };
+const runName = (run: Run) => run.template === publicResourceBrief.id ? publicResourceBrief.title : workflowNames[run.workflow];
 const intros: Record<Product, { title: string; description: string }> = {
   hub: { title: "Operations Hub", description: "Run parallel schedules, review work, and see what changed across your businesses." },
   browser: { title: "SoundCare Browser", description: "Open an approved review in a separate local Chromium profile for this business." },
@@ -42,6 +44,13 @@ function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "ne
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   const heading = useId();
   return <section aria-labelledby={heading} className={styles.panel}><div className={styles.panelHeading}><h2 id={heading}>{title}</h2>{note && <p>{note}</p>}</div>{children}</section>;
+}
+
+function Checklist({ label, steps }: { label: string; steps: readonly string[] }) {
+  return <details className={styles.details}>
+    <summary>{label}</summary>
+    <ol className={styles.checklist}>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
+  </details>;
 }
 
 const dateLabel = (time: number) => new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -190,16 +199,25 @@ function Hub({ state, business, send, busy, choose, demo }: ViewProps & { choose
   const runs = state.runs.filter((run) => run.businessId === business.id).reverse();
   const approvals = runs.filter((run) => run.status === "awaiting-review");
   const paused = business.policy === "paused";
+  const openBrief = hasOpenPublicResourceBrief(state, business.id);
   return <div className={styles.stack}>
     <Section title="Approval inbox" note="Approve to create a Desk draft or Browser handoff. Approval never publishes or launches anything.">
       {approvals.length ? <div className={styles.rows}>{approvals.map((run) => <article key={run.id} className={styles.row}>
-        <div className={styles.rowHeader}><h3>{workflowNames[run.workflow]}</h3><Badge tone="amber">Awaiting review</Badge></div>
+        <div className={styles.rowHeader}><h3>{runName(run)}</h3><Badge tone="amber">Awaiting review</Badge></div>
         <p className={styles.muted}>{dateLabel(run.at)}</p><p className={styles.prewrap}>{run.draft}</p>
         <div className={styles.actions}>
           <button type="button" className={styles.primary} disabled={busy || paused} onClick={() => void send("review", { id: run.id, verdict: "approved" }, run.workflow === "desk-brief" ? "Approved. The draft is in SCdesk." : "Approved. The handoff is in Browser.")}>Approve</button>
           <button type="button" className={styles.secondary} disabled={busy} onClick={() => void send("review", { id: run.id, verdict: "rejected" }, "Run rejected.")}>Reject</button>
         </div>
       </article>)}</div> : <p className={styles.empty}>You’re caught up in {business.name}.</p>}
+    </Section>
+    <Section title="Community brief template" note="Prepare a public resource update for the selected business. Starting the template adds one run to the approval inbox; it does not fetch sources, set a schedule, or publish.">
+      <button type="button" className={styles.primary} disabled={busy || paused || openBrief}
+        onClick={() => void send("run-public-resource-brief", {}, "Public resource brief is ready for human review in the approval inbox.")}>
+        Start public resource brief
+      </button>
+      {openBrief && <p className={styles.muted}>Finish the open template run before starting another.</p>}
+      <Checklist label="Preview the brief checklist" steps={publicResourceBrief.checklist} />
     </Section>
     <div className={styles.columns}>
       <Section title="Run & schedule" note={demo
@@ -244,7 +262,7 @@ function Hub({ state, business, send, busy, choose, demo }: ViewProps & { choose
     <div className={styles.columns}>
       <Section title="Recent runs">
         {runs.length ? <div className={styles.rows}>{runs.slice(0, 20).map((run) => <article className={styles.row} key={run.id}>
-          <div className={styles.rowHeader}><h3>{workflowNames[run.workflow]}</h3><Badge>{run.status.replaceAll("-", " ")}</Badge></div><p className={styles.muted}>{dateLabel(run.at)}</p>
+          <div className={styles.rowHeader}><h3>{runName(run)}</h3><Badge>{run.status.replaceAll("-", " ")}</Badge></div><p className={styles.muted}>{dateLabel(run.at)}</p>
         </article>)}</div> : <p className={styles.empty}>No runs yet.</p>}
       </Section>
       <Section title="Audit trail" note="Most recent actions for this business.">
@@ -361,6 +379,8 @@ function Desk({ state, business, send, busy, entryHref }: ViewProps & { entryHre
         <div className={styles.rowHeader}><h3>{entry.title}</h3><Badge tone={entry.status === "draft" ? "amber" : "green"}>{entry.status === "draft" ? `${entry.origin} draft` : "Published locally"}</Badge></div>
         <p className={styles.prewrap}>{entry.body}</p>
         {entry.source && <p><a className={styles.link} href={entry.source} target="_blank" rel="noreferrer">Open public source ↗</a></p>}
+        {entry.status === "draft" && entry.template === publicResourceBrief.id
+          && <Checklist label="Review before publishing" steps={publicResourceBrief.deskChecklist} />}
         <div className={styles.actions}>{entry.status === "draft" ? <>
           <button type="button" className={styles.secondary} onClick={() => setEditing(entry)} disabled={busy}>Edit draft</button>
           <button type="button" className={styles.primary} disabled={busy || business.policy === "paused" || editing?.id === entry.id}

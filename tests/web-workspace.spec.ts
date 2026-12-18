@@ -112,3 +112,44 @@ test("tab schedules run, refresh persists, and another tab cannot see an approva
   await page.getByRole("button", { name: "Reset this tab" }).click();
   await expect(inbox.getByText(/You’re caught up/)).toBeVisible();
 });
+
+test("one-click brief stays in the selected tab and requires review and a separate publish", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", (event) => {
+    if (event.method() !== "GET") writes.push(event.url());
+  });
+  await page.goto("/#workspace");
+  const business = page.getByLabel("Business workspace");
+  const inbox = page.getByRole("region", { name: "Approval inbox" });
+  const start = page.getByRole("button", { name: "Start public resource brief" });
+  await expect(inbox.getByText(/You’re caught up/)).toBeVisible();
+  await page.getByText("Preview the brief checklist", { exact: true }).click();
+  await expect(page.getByText(/Use one official public HTTPS source/)).toBeVisible();
+  await start.click();
+  await expect(inbox.getByRole("heading", { name: "Public resource brief" })).toBeVisible();
+  await expect(start).toBeDisabled();
+  await page.reload();
+  await expect(inbox.getByText(/If the source is missing/)).toBeVisible();
+  await business.selectOption("public-resource-watch");
+  await expect(inbox.getByText(/You’re caught up/)).toBeVisible();
+  await expect(start).toBeEnabled();
+  await business.selectOption("community-briefs");
+  await inbox.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("navigation", { name: "SoundCare products" }).getByRole("button", { name: /SCdesk/ }).click();
+  const entry = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Public resource brief" }) });
+  await expect(entry.getByText("hub draft")).toBeVisible();
+  await entry.getByText("Review before publishing", { exact: true }).click();
+  await expect(entry.getByText(/Reopen the draft/)).toBeVisible();
+  await entry.getByRole("button", { name: "Publish locally" }).click();
+  await expect(page.getByRole("alert")).toContainText("Replace the template and add a public source");
+  await expect(entry.getByText("hub draft")).toBeVisible();
+  await entry.getByRole("button", { name: "Edit draft" }).click();
+  await page.getByLabel("Public source").fill("https://example.org/");
+  await page.getByLabel("Public summary").fill("Test fixture checked December 14: a fictional library has new hours.");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(entry.getByText(/fictional library has new hours/)).toBeVisible();
+  await expect(entry.getByRole("link", { name: /Open public source/ })).toHaveAttribute("href", "https://example.org/");
+  await entry.getByRole("button", { name: "Publish locally" }).click();
+  await expect(entry.getByText("Published locally", { exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
+});

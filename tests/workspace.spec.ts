@@ -65,6 +65,29 @@ test("phone approvals connect memory, Hub, Browser handoff and Desk exchange", a
   await expect(page.getByText("Browser follow-up requested")).toBeVisible();
 });
 
+test("the local workspace starts the same opt-in brief template", async ({ page }) => {
+  await page.goto("/soundcare");
+  await page.getByText("Add business", { exact: true }).click();
+  await page.getByLabel("Business name").fill("Brief template e2e business");
+  await page.getByLabel("Public information focus").fill("Fictional community notices");
+  await page.getByRole("button", { name: "Create business" }).click();
+  await page.getByLabel("Business workspace").selectOption({ label: "Brief template e2e business" });
+  const inbox = page.getByRole("region", { name: "Approval inbox" });
+  const start = page.getByRole("button", { name: "Start public resource brief" });
+  await expect(inbox.getByText(/You’re caught up/)).toBeVisible();
+  await page.getByRole("button", { name: "Pause policy" }).click();
+  await expect(start).toBeDisabled();
+  await page.getByRole("button", { name: "Resume policy" }).click();
+  await start.click();
+  await expect(inbox.getByText(/Fictional community notices/)).toBeVisible();
+  await expect(inbox.getByText(/official public HTTPS source/)).toBeVisible();
+  await inbox.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("navigation", { name: "SoundCare products" }).getByRole("button", { name: /SCdesk/ }).click();
+  await expect(page.getByRole("heading", { name: "Public resource brief" })).toBeVisible();
+  await expect(page.getByText("hub draft", { exact: true })).toBeVisible();
+  await expect(page.getByText("Published locally", { exact: true })).toHaveCount(0);
+});
+
 test("HTTP scheduler runs both businesses without further requests and guards writes", async ({ request, baseURL }) => {
   test.setTimeout(90_000);
   const api = "/api/soundcare";

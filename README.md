@@ -15,6 +15,16 @@ Try Hub runs and approvals, give a business its own SCdb context, prepare a Brow
 - [AI Senior Placement Tracker](https://github.com/henrynkoh/AI_Senior_Placement_Tracker) — open the placement tracker project on GitHub.
 - [SoundCareMatch](https://soundcarewa.com/soundcarematch/) — explore adult family home care options by county.
 
+## Use the Community brief template
+
+In either workspace, select a business in **Hub** and click **Start public resource brief** in **Community brief template**. This optional, one-off run adds a checklist to the approval inbox without creating a schedule or changing SCdb. Normal Community brief runs and schedules are unchanged.
+
+1. Choose one official public HTTPS source and record when you checked it. Draft a short update about what changed. If the source is missing, conflicting, or unverified, stop for follow-up instead of approving.
+2. Compare the update against the original source, then approve to create an unpublished **SCdesk** draft. Replace its placeholder with the verified update and add the source URL.
+3. Save, reopen the draft, and compare the title, summary, and source. **Publish locally** is a separate operator action. Put recurring corrections in the selected business's **SCdb** for future runs.
+
+The template does not fetch or verify sources, call a model, or publish externally. The web demo stays in its current tab and uses fictional test data. The local workspace still follows its existing approval, audit, and optional Slack status behavior.
+
 ## SoundCare desktop workspace
 
 Requires Node.js 22.18+ and npm. The existing Rightly Dividing app is still available at `/`.

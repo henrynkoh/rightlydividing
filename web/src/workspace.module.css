@@ -214,6 +214,8 @@
 .details { margin-top: 12px; }
 .details summary { display: list-item; padding: 6px 0; color: #3f4790; font-size: 13px; min-height: 44px; }
 .details svg { width: 15px; height: 15px; display: inline; }
+.checklist { list-style: decimal; margin: 0 0 10px; padding-left: 24px; color: #354160; font-size: 13px; }
+.checklist li + li { margin-top: 6px; }
 .audit { display: grid; gap: 8px; }
 .audit li { display: flex; gap: 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid #e6e9f1; font-size: 13px; }
 .audit svg { color: #5b62a6; }
